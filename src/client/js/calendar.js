@@ -3,34 +3,33 @@ export class Calendar {
         this.token = token;
     }
 
-    async addEvent(event) {
-        try {
-            const response = await fetch('/api/calendar', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${this.token}`
-                },
-                body: JSON.stringify(event)
-            });
-            return await response.json();
-        } catch (error) {
-            console.error('Error adding event:', error);
-            throw error;
-        }
+    async request(path, options = {}) {
+        const response = await fetch(path, {
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${this.token}`
+            }
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `Server error (${response.status})`);
+        return data;
     }
 
-    async getAllEvents() {
-        try {
-            const response = await fetch('/api/calendar', {
-                headers: {
-                    'Authorization': `Bearer ${this.token}`
-                }
-            });
-            return await response.json();
-        } catch (error) {
-            console.error('Error getting events:', error);
-            throw error;
-        }
+    addEvent(event) {
+        return this.request('/api/calendar/events', { method: 'POST', body: JSON.stringify(event) });
+    }
+
+    // range: '' for all events, 'today' or 'week'
+    getEvents(range = '') {
+        return this.request(`/api/calendar/events/${range}`);
+    }
+
+    importFromURL(url) {
+        return this.request('/api/import/url', { method: 'POST', body: JSON.stringify({ url }) });
+    }
+
+    importFromFile(fileContent, format) {
+        return this.request('/api/import/file', { method: 'POST', body: JSON.stringify({ fileContent, format }) });
     }
 }

@@ -11,11 +11,10 @@ body {
     padding: 20px;
 }
 
-h1 {
-    color: #333;
-}
-
 .container {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 40px); /* the window without the space around it */
     max-width: 1400px;
     margin: 0 auto;
     background: white;
@@ -41,22 +40,16 @@ header h1 {
 
 .main-content {
   flex: 1;
-  display: flex;
-  overflow: hidden;
-  height: calc(100vh - 60px); /* Subtract header height */
-}
-
-.chat-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  min-height: 0; /* lets the chat and the sidebar scroll on their own */
 }
 
 .chat-section {
     display: flex;
     flex-direction: column;
+    min-width: 0;
+    min-height: 0;
     border-right: 1px solid #e0e0e0;
 }
 
@@ -67,16 +60,14 @@ header h1 {
   padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem; /* Increased gap between messages */
+  gap: 1rem;
+  background: #f8f9fa;
   min-height: 0;
   scroll-behavior: smooth;
 }
 
 .message {
-  margin-bottom: 0; /* Remove default margin */
   display: flex;
-  flex-direction: column;
-  max-width: 85%;
   animation: slideIn 0.3s ease-out;
 }
 
@@ -91,110 +82,6 @@ header h1 {
   }
 }
 
-.user-message {
-  align-self: flex-end;
-  background: var(--primary-color);
-  color: white;
-  padding: 0.75rem 1rem;
-  border-radius: 18px 18px 4px 18px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  font-weight: 500;
-}
-
-.bot-message {
-  align-self: flex-start;
-  background: var(--surface-color);
-  border: 1px solid var(--border-color);
-  padding: 1rem 1.25rem;
-  border-radius: 4px 18px 18px 18px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  line-height: 1.6;
-}
-
-/* Ensure line breaks/lists render clearly in bot messages */
-.bot-message {
-  white-space: normal; /* we render HTML, so normal is fine */
-  line-height: 1.5;
-}
-
-.bot-message ul,
-.bot-message ol {
-  margin: 0.5rem 0;
-  padding-left: 1.25rem;
-}
-
-.bot-message li {
-  margin: 0.25rem 0;
-}
-
-/* Better markdown formatting in bot messages */
-.bot-message p {
-  margin: 0.5em 0;
-}
-
-.bot-message p:first-child {
-  margin-top: 0;
-}
-
-.bot-message p:last-child {
-  margin-bottom: 0;
-}
-
-.bot-message ul,
-.bot-message ol {
-  margin: 0.75em 0;
-  padding-left: 1.5em;
-}
-
-.bot-message li {
-  margin: 0.35em 0;
-}
-
-.bot-message strong {
-  color: var(--primary-color);
-  font-weight: 600;
-}
-
-.bot-message code {
-  background: rgba(0, 0, 0, 0.05);
-  padding: 0.2em 0.4em;
-  border-radius: 3px;
-  font-family: 'Courier New', monospace;
-  font-size: 0.9em;
-}
-
-.bot-message h1,
-.bot-message h2,
-.bot-message h3 {
-  margin-top: 1em;
-  margin-bottom: 0.5em;
-  color: var(--text-color);
-}
-
-.bot-message h1:first-child,
-.bot-message h2:first-child,
-.bot-message h3:first-child {
-  margin-top: 0;
-}
-
-.bot-message hr {
-  border: none;
-  border-top: 1px solid var(--border-color);
-  margin: 1em 0;
-}
-
-/* Loading state */
-.message.loading {
-  opacity: 0.7;
-  font-style: italic;
-}
-
-.message {
-    margin-bottom: 20px;
-    display: flex;
-    gap: 10px;
-}
-
 .message.user {
     flex-direction: row-reverse;
 }
@@ -204,6 +91,27 @@ header h1 {
     padding: 15px 20px;
     border-radius: 18px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* Lists and paragraphs in an answer */
+.message-content p,
+.message-content ul,
+.message-content ol {
+    margin: 0.6em 0;
+}
+
+.message-content ul,
+.message-content ol {
+    padding-left: 1.4em;
+}
+
+.message-content > :first-child {
+    margin-top: 0;
+}
+
+.message-content > :last-child {
+    margin-bottom: 0;
 }
 
 .message.user .message-content {
@@ -219,7 +127,7 @@ header h1 {
 
 .chat-input-container {
   padding: 1rem;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid #e0e0e0;
   display: flex;
   gap: 0.5rem;
   flex-shrink: 0; /* Prevent input from shrinking */
@@ -231,7 +139,6 @@ header h1 {
     border: 2px solid #e0e0e0;
     border-radius: 25px;
     font-size: 16px;
-    outline: none;
     transition: border-color 0.3s;
 }
 
@@ -292,7 +199,8 @@ form textarea {
     min-height: 80px;
 }
 
-form button {
+form button,
+.import-section button {
     width: 100%;
     padding: 12px;
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -305,7 +213,8 @@ form button {
     transition: transform 0.2s;
 }
 
-form button:hover {
+form button:hover,
+.import-section button:hover {
     transform: translateY(-2px);
 }
 
@@ -359,18 +268,14 @@ form button:hover {
     }
 }
 
-@media (max-width: 968px) {
-    .main-content {
-        grid-template-columns: 1fr;
-    }
-    
-    .sidebar {
-        border-top: 1px solid #e0e0e0;
-    }
+/* Only on small screens, see below */
+.mobile-menu-btn,
+.sidebar-close-btn {
+    display: none;
 }
 
 /* Mobile-specific improvements */
-@media (max-width: 768px) {
+@media (max-width: 968px) {
     body {
         padding: 0;
     }
@@ -378,16 +283,19 @@ form button:hover {
     .container {
         border-radius: 0;
         height: 100vh;
+        height: 100dvh; /* without the address bar of a phone browser */
+    }
+
+    header {
+        padding: 15px;
     }
 
     header h1 {
-        font-size: 1.8rem;
-        padding: 20px;
+        font-size: 1.3rem;
     }
 
     .main-content {
         grid-template-columns: 1fr;
-        height: calc(100vh - 100px);
     }
 
     .sidebar {
@@ -422,8 +330,8 @@ form button:hover {
     .mobile-menu-btn {
         display: block;
         position: fixed;
-        bottom: 80px;
-        right: 20px;
+        bottom: 95px;
+        right: 15px;
         width: 56px;
         height: 56px;
         border-radius: 50%;
@@ -449,14 +357,6 @@ form button:hover {
         font-size: 20px;
         cursor: pointer;
     }
-}
-
-.mobile-menu-btn {
-    display: none;
-}
-
-.sidebar-close-btn {
-    display: none;
 }
 
 /* Improve touch targets */
@@ -516,30 +416,6 @@ button:active {
     right: 0;
 }
 
-.help-text {
-    background: #f8f9fa;
-    padding: 10px;
-    border-radius: 8px;
-    font-size: 12px;
-    margin-top: 10px;
-}
-
-.help-text strong {
-    display: block;
-    margin-bottom: 5px;
-    color: #667eea;
-}
-
-.help-text ul {
-    margin: 5px 0 0 20px;
-    padding: 0;
-}
-
-.help-text li {
-    margin: 3px 0;
-    color: #666;
-}
-
 button:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -547,11 +423,10 @@ button:disabled {
 
 /* Auth Screen Styles */
 .auth-screen {
-    min-height: 100vh;
+    min-height: calc(100vh - 40px);
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 
 .auth-container {
@@ -653,21 +528,4 @@ button:disabled {
     border-radius: 8px;
     cursor: pointer;
     font-size: 14px;
-}
-
-/* Ensure chat container has proper height */
-.chat-container {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow: hidden;
-}
-
-/* Make sure messages container takes available space */
-.chat-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
 }

@@ -1,3 +1,7 @@
+// What an answer may contain. Event titles can come from other people's calendars and the AI,
+// so links, pictures and scripts are never shown.
+const ALLOWED_TAGS = ['p', 'br', 'strong', 'em', 'ul', 'ol', 'li', 'code', 'h1', 'h2', 'h3', 'hr'];
+
 export class Chat {
   constructor(token) {
     this.token = token;
@@ -11,7 +15,11 @@ export class Chat {
     wrap.className = `message ${role}`;
     const contentDiv = document.createElement('div');
     contentDiv.className = 'message-content';
-    contentDiv.textContent = content;
+    if (role === 'assistant' && window.marked && window.DOMPurify) {
+      contentDiv.innerHTML = window.DOMPurify.sanitize(window.marked.parse(content), { ALLOWED_TAGS, ALLOWED_ATTR: [] });
+    } else {
+      contentDiv.textContent = content;
+    }
     wrap.appendChild(contentDiv);
     this.messagesContainer.appendChild(wrap);
     
@@ -71,7 +79,8 @@ export class Chat {
       if (res.status === 401) {
         this.hideLoading();
         this.addMessage('assistant', 'Your session expired. Please log in again.');
-        setTimeout(() => window.location.href = '/login.html', 2000);
+        localStorage.removeItem('token');
+        setTimeout(() => window.location.reload(), 2000);
         return;
       }
 

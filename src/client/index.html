@@ -2,20 +2,21 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <title>Calendar Chatbot</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-    <!-- Keep marked as a classic script (global window.marked) -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Classic scripts (window.marked, window.DOMPurify). The version and the checksum are fixed. -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@18.4.5/lib/marked.umd.js"
+        integrity="sha384-tVaVilzWswaJjthsz/Ae2W18+a01p/VwON5ZPyNwRltEpUKnzvti2sIN0wzU49S/" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.2/dist/purify.min.js"
+        integrity="sha384-Zde7GXYEqivtf6MDEdlJYlSvFw8HvMuFNe97MxA/ZaALvsMNSB/+vUheqcIZyTlL" crossorigin="anonymous"></script>
 
-    <!-- Load your scripts as ES modules -->
     <script type="module" src="/js/app.js"></script>
-    <script type="module" src="/js/chat.js"></script>
-    <script type="module" src="/js/calendar.js"></script>
 
     <!-- Auth Screen -->
     <div id="authScreen" class="auth-screen">
@@ -36,9 +37,9 @@
             </form>
 
             <form id="registerForm" class="auth-form">
-                <input type="text" id="registerUsername" placeholder="Username" required>
+                <input type="text" id="registerUsername" placeholder="Name" required>
                 <input type="email" id="registerEmail" placeholder="Email" required>
-                <input type="password" id="registerPassword" placeholder="Password (min 6 characters)" required>
+                <input type="password" id="registerPassword" placeholder="Password (min 6 characters)" minlength="6" required>
                 <button type="submit">Create Account</button>
                 <div id="registerError" class="error-message"></div>
             </form>
@@ -70,18 +71,18 @@
             </div>
 
             <div class="sidebar" id="sidebar">
-                <button class="sidebar-close-btn" id="closeSidebar">✕</button>
+                <button class="sidebar-close-btn" id="closeSidebar" aria-label="Close the menu">✕</button>
                 
                 <div class="section">
                     <h2>📥 Import Calendar</h2>
                     <div class="import-section">
-                        <label>From URL (iCal/ICS):</label>
+                        <label for="calendarURL">From URL (iCal/ICS):</label>
                         <input type="url" id="calendarURL" placeholder="https://calendar.google.com/...">
                         <button id="importURLButton">Import from URL</button>
                         
                         <div class="divider">OR</div>
                         
-                        <label>Upload File:</label>
+                        <label for="fileInput">Upload File:</label>
                         <input type="file" id="fileInput" accept=".ics,.ical,.json">
                         <button id="importFileButton">Import File</button>
                     </div>
@@ -91,14 +92,16 @@
                     <h2>➕ Add Event</h2>
                     <form id="addEventForm">
                         <input type="text" id="eventTitle" placeholder="Title" required>
+                        <label for="eventStart">Starts</label>
                         <input type="datetime-local" id="eventStart" required>
+                        <label for="eventEnd">Ends</label>
                         <input type="datetime-local" id="eventEnd" required>
-                        <select id="eventType">
+                        <select id="eventType" aria-label="Type">
                             <option value="event">Event</option>
                             <option value="task">Task</option>
                             <option value="project">Project</option>
                         </select>
-                        <select id="eventPriority">
+                        <select id="eventPriority" aria-label="Priority">
                             <option value="low">Low Priority</option>
                             <option value="medium">Medium Priority</option>
                             <option value="high">High Priority</option>
@@ -110,16 +113,16 @@
 
                 <div class="section">
                     <h2>⚡ Quick Actions</h2>
-                    <button class="quick-action" data-query="What do I have today?">Today's Schedule</button>
-                    <button class="quick-action" data-query="What's coming up this week?">This Week</button>
-                    <button class="quick-action" data-query="What tasks are due soon?">Upcoming Tasks</button>
-                    <button class="quick-action" data-query="What projects do I have?">My Projects</button>
-                    <button class="quick-action" data-query="What do I have tomorrow?">Tomorrow</button>
+                    <button class="quick-action" data-action="today" data-query="What do I have today?">Today's Schedule</button>
+                    <button class="quick-action" data-action="week" data-query="What's coming up this week?">This Week</button>
+                    <button class="quick-action" data-action="tasks" data-query="What tasks are due soon?">Upcoming Tasks</button>
+                    <button class="quick-action" data-action="projects" data-query="What projects do I have?">My Projects</button>
+                    <button class="quick-action" data-action="tomorrow" data-query="What do I have tomorrow?">Tomorrow</button>
                 </div>
             </div>
         </div>
 
-        <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open the menu">☰</button>
     </div>
 </body>
 </html>
