@@ -1,25 +1,30 @@
 import fs from 'fs';
 import path from 'path';
 import { CalendarEvent } from '../types';
+import { DATA_DIR } from '../dataDir';
+
+// Tasks are listed by due date, so a task without one is due when it ends.
+const withDueDate = (event: CalendarEvent): CalendarEvent =>
+  event.type === 'task' && !event.dueDate
+    ? { ...event, dueDate: event.endDate || event.startDate }
+    : event;
 
 export class CalendarService {
   private calendarPath: string;
 
   constructor() {
-    this.calendarPath = path.join(__dirname, '../../../data/calendars.json');
+    this.calendarPath = path.join(DATA_DIR, 'calendars.json');
     this.initializeCalendar();
   }
 
   private initializeCalendar(): void {
     if (!fs.existsSync(this.calendarPath)) {
-      const dir = path.dirname(this.calendarPath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      fs.writeFileSync(this.calendarPath, JSON.stringify({ events: [] }, null, 2));
+      fs.mkdirSync(path.dirname(this.calendarPath), { recursive: true });
+      this.saveEvents([]);
     }
   }
 
+  // shortcut: the whole file is read and written each time, use a database when there are many users.
   private getAllEvents(): CalendarEvent[] {
     const data = fs.readFileSync(this.calendarPath, 'utf-8');
     return JSON.parse(data).events;
@@ -30,93 +35,66 @@ export class CalendarService {
   }
 
   getUserEvents(userId: string): CalendarEvent[] {
-    const events = this.getAllEvents();
-    const userEvents = events.filter(event => event.userId === userId);
-    console.log(`>>> getUserEvents: Total=${events.length}, User=${userEvents.length}`);
-    return userEvents;
+    return this.getAllEvents().filter(event => event.userId === userId);
   }
 
   addEvent(event: CalendarEvent): CalendarEvent {
     const events = this.getAllEvents();
-    events.push(event);
+    const newEvent = withDueDate(event);
+    events.push(newEvent);
     this.saveEvents(events);
-    return event;
+    return newEvent;
   }
 
+  // From startDate up to, but not including, endDate, in time order
   getEventsByDateRange(userId: string, startDate: Date, endDate: Date): CalendarEvent[] {
-    const events = this.getUserEvents(userId);
-    const filtered = events.filter(event => {
+    return this.getUserEvents(userId).filter(event => {
       const eventDate = new Date(event.startDate);
-      return eventDate >= startDate && eventDate <= endDate;
-    });
-    
-    console.log(`>>> getEventsByDateRange:`);
-    console.log(`    Range: ${startDate.toISOString()} to ${endDate.toISOString()}`);
-    console.log(`    User events: ${events.length}, In range: ${filtered.length}`);
-    if (events.length > 0 && filtered.length === 0) {
-      console.log(`    First event date: ${events[0].startDate}`);
-    }
-    
-    return filtered;
+      return eventDate >= startDate && eventDate < endDate;
+    }).sort((a, b) =>
+      new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+    );
   }
 
   getEventsForToday(userId: string): CalendarEvent[] {
-    console.log(`\n>>> getEventsForToday for userId: ${userId}`);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    
-    const events = this.getEventsByDateRange(userId, today, tomorrow);
-    console.log(`    Today's events: ${events.length}\n`);
-    return events;
+
+    return this.getEventsByDateRange(userId, today, tomorrow);
   }
 
   getEventsForWeek(userId: string): CalendarEvent[] {
-    console.log(`\n>>> getEventsForWeek for userId: ${userId}`);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const nextWeek = new Date(today);
     nextWeek.setDate(nextWeek.getDate() + 7);
-    
-    const events = this.getEventsByDateRange(userId, today, nextWeek);
-    console.log(`    Week's events: ${events.length}\n`);
-    return events;
+
+    return this.getEventsByDateRange(userId, today, nextWeek);
   }
 
   getUpcomingTasks(userId: string): CalendarEvent[] {
-    const events = this.getUserEvents(userId);
-    const tasks = events.filter(event => 
-      event.type === 'task' && 
+    return this.getUserEvents(userId).filter(event =>
+      event.type === 'task' &&
       event.status !== 'completed' &&
       event.dueDate
-    ).sort((a, b) => 
+    ).sort((a, b) =>
       new Date(a.dueDate!).getTime() - new Date(b.dueDate!).getTime()
     );
-    console.log(`>>> getUpcomingTasks: ${tasks.length} tasks`);
-    return tasks;
   }
 
   getUpcomingProjects(userId: string): CalendarEvent[] {
-    const events = this.getUserEvents(userId);
-    const projects = events.filter(event => event.type === 'project');
-    console.log(`>>> getUpcomingProjects: ${projects.length} projects`);
-    return projects;
+    return this.getUserEvents(userId).filter(event => event.type === 'project');
   }
 
+  // Importing the same calendar again updates its events. Everything else the user has stays.
   importCalendar(events: CalendarEvent[], userId: string): void {
-    console.log(`\n>>> importCalendar: ${events.length} events for user ${userId}`);
-    const allEvents = this.getAllEvents();
-    
-    // Remove old events from this user
-    const filteredEvents = allEvents.filter(e => e.userId !== userId);
-    console.log(`    Removed ${allEvents.length - filteredEvents.length} old events`);
-    
-    // Add new events with userId
-    const newEvents = events.map(e => ({ ...e, userId }));
-    filteredEvents.push(...newEvents);
-    
-    this.saveEvents(filteredEvents);
-    console.log(`    Total events now: ${filteredEvents.length}\n`);
+    const importedIds = new Set(events.map(event => event.id));
+    const kept = this.getAllEvents().filter(
+      event => event.userId !== userId || !importedIds.has(event.id)
+    );
+
+    this.saveEvents([...kept, ...events.map(event => withDueDate({ ...event, userId }))]);
   }
 }

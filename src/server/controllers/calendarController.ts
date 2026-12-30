@@ -18,6 +18,18 @@ export const getEvents = async (req: AuthRequest, res: Response) => {
 export const addEvent = async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
+    const { title, startDate, endDate, type } = req.body;
+
+    if (typeof title !== 'string' || !title.trim() || isNaN(Date.parse(startDate))) {
+      return res.status(400).json({ error: 'A title and a valid start time are required' });
+    }
+    if (endDate && !(Date.parse(endDate) >= Date.parse(startDate))) {
+      return res.status(400).json({ error: 'The event must end after it starts' });
+    }
+    if (!['event', 'task', 'project'].includes(type)) {
+      return res.status(400).json({ error: 'The type must be event, task or project' });
+    }
+
     const event = {
       ...req.body,
       id: Date.now().toString() + Math.random(),

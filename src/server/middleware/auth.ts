@@ -12,45 +12,23 @@ export const authenticateToken = (req: Request, res: Response, next: NextFunctio
   const authHeader = req.headers['authorization'];
   const token = authHeader && authHeader.split(' ')[1]; // Bearer TOKEN
 
-  console.log('\n>>> Auth middleware');
-  console.log('Authorization header:', authHeader ? 'Present' : 'Missing');
-  console.log('Token:', token ? token.substring(0, 20) + '...' : 'Missing');
-
   if (!token) {
-    console.log('❌ No token provided\n');
     return res.status(401).json({ error: 'Access token required' });
   }
 
   try {
-    const jwtSecret = process.env.JWT_SECRET;
-    if (!jwtSecret) {
-      throw new Error('JWT_SECRET not configured');
-    }
-
-    const decoded = jwt.verify(token, jwtSecret) as any;
-    console.log('✓ Token decoded successfully');
-    console.log('User ID:', decoded.id);
-    console.log('User name:', decoded.name);
-    
+    const decoded = jwt.verify(token, process.env.JWT_SECRET!) as any;
     (req as AuthRequest).user = {
       id: decoded.id,
       name: decoded.name
     };
-    
-    console.log('✓ User attached to request\n');
     next();
-  } catch (error: any) {
-    console.error('❌ Token verification failed:', error.message);
-    console.error('<<<\n');
-    return res.status(403).json({ error: 'Invalid or expired token' });
+  } catch {
+    // 401, not 403: the page logs the user out on 401
+    return res.status(401).json({ error: 'Invalid or expired token' });
   }
 };
 
 export const generateToken = (payload: { id: string; name: string }): string => {
-  const jwtSecret = process.env.JWT_SECRET;
-  if (!jwtSecret) {
-    throw new Error('JWT_SECRET not configured');
-  }
-  
-  return jwt.sign(payload, jwtSecret, { expiresIn: '7d' });
+  return jwt.sign(payload, process.env.JWT_SECRET!, { expiresIn: '7d' });
 };

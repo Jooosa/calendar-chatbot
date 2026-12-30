@@ -3,6 +3,9 @@ import axios from 'axios';
 import { CalendarEvent } from '../types';
 import { CalendarService } from './calendarService';
 
+// A field with parameters, such as SUMMARY;LANGUAGE=en:Lunch, arrives as { params, val }.
+const text = (field: any): string => String(field?.val ?? field ?? '');
+
 export class CalendarImportService {
   private calendarService: CalendarService;
 
@@ -13,32 +16,19 @@ export class CalendarImportService {
   // Import from iCal/ICS URL (Google Calendar, Outlook, Sisu, etc.)
   async importFromICalURL(url: string): Promise<CalendarEvent[]> {
     try {
-      // Configure axios to handle Sisu's SSL and headers
       const response = await axios.get(url, {
         headers: {
           'User-Agent': 'Calendar-Chatbot/1.0',
           'Accept': 'text/calendar, application/ics, */*'
         },
         timeout: 30000, // 30 second timeout
-        httpsAgent: new (require('https')).Agent({
-          rejectUnauthorized: true // Accept Sisu's SSL certificate
-        })
+        maxContentLength: 10 * 1024 * 1024 // same 10 MB limit as for uploaded files
       });
 
-      console.log('Fetched calendar data from:', url);
-      console.log('Response type:', response.headers['content-type']);
-      
       const events = await ical.async.parseICS(response.data);
-      const converted = this.convertICalEvents(events);
-      
-      console.log(`Converted ${converted.length} events from calendar`);
-      return converted;
+      return this.convertICalEvents(events);
     } catch (error: any) {
       console.error('Error importing iCal from URL:', error.message);
-      if (error.response) {
-        console.error('Response status:', error.response.status);
-        console.error('Response data:', error.response.data);
-      }
       throw new Error(`Failed to import calendar from URL: ${error.message}`);
     }
   }
@@ -64,8 +54,8 @@ export class CalendarImportService {
       if (event.type === 'VEVENT') {
         const calendarEvent: any = {
           id: event.uid || Date.now().toString() + Math.random(),
-          title: event.summary || 'Untitled Event',
-          description: event.description || '',
+          title: text(event.summary) || 'Untitled Event',
+          description: text(event.description),
           startDate: event.start ? new Date(event.start).toISOString() : new Date().toISOString(),
           endDate: event.end ? new Date(event.end).toISOString() : new Date().toISOString(),
           type: this.determineEventType(event),
@@ -80,7 +70,7 @@ export class CalendarImportService {
         // Add location if available (useful for university courses)
         if (event.location) {
           calendarEvent.description += (calendarEvent.description ? '\n\n' : '') + 
-            `📍 Location: ${event.location}`;
+            `📍 Location: ${text(event.location)}`;
         }
 
         events.push(calendarEvent);
@@ -93,8 +83,8 @@ export class CalendarImportService {
   private determineEventType(event: any): 'event' | 'task' | 'project' {
     if (event.type === 'VTODO') return 'task';
     
-    const summary = (event.summary || '').toLowerCase();
-    const description = (event.description || '').toLowerCase();
+    const summary = text(event.summary).toLowerCase();
+    const description = text(event.description).toLowerCase();
     
     // Check for course/lecture keywords (common in university calendars)
     if (summary.includes('lecture') || summary.includes('course') || 
@@ -134,9 +124,7 @@ export class CalendarImportService {
 
   // Save imported events
   async saveImportedEvents(userId: string, events: CalendarEvent[]): Promise<void> {
-    for (const event of events) {
-      this.calendarService.addEvent({ ...event, userId });
-    }
+    this.calendarService.importCalendar(events, userId);
   }
 
   // Import from JSON (for custom formats)
@@ -145,10 +133,10 @@ export class CalendarImportService {
       const events = Array.isArray(jsonData) ? jsonData : jsonData.events || [];
       const calendarEvents: CalendarEvent[] = events.map((event: any) => ({
         id: event.id || Date.now().toString() + Math.random(),
-        title: event.title || event.summary || 'Untitled',
+        title: String(event.title || event.summary || 'Untitled'),
         description: event.description || '',
-        startDate: event.startDate || event.start || new Date().toISOString(),
-        endDate: event.endDate || event.end || new Date().toISOString(),
+        startDate: new Date(event.startDate || event.start).toISOString(),
+        endDate: new Date(event.endDate || event.end || event.startDate || event.start).toISOString(),
         type: event.type || 'event',
         priority: event.priority || 'medium',
         status: event.status || 'pending',

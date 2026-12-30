@@ -1,11 +1,12 @@
 import { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
+import bcrypt from 'bcrypt';
 import { generateToken } from '../middleware/auth';
 import { User } from '../types';
+import { DATA_DIR } from '../dataDir';
 import fs from 'fs';
 import path from 'path';
 
-const USERS_FILE = path.join(__dirname, '../../data/users.json');
+const USERS_FILE = path.join(DATA_DIR, 'users.json');
 
 // Load users from file on startup
 function loadUsers(): User[] {
@@ -38,6 +39,13 @@ const users: User[] = loadUsers();
 export const register = async (req: Request, res: Response) => {
   try {
     const { name, email, password } = req.body;
+
+    if (![name, email, password].every(value => typeof value === 'string' && value.trim())) {
+      return res.status(400).json({ error: 'Name, email and password are required' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters' });
+    }
 
     const existingUser = users.find(u => u.email === email);
     if (existingUser) {
@@ -76,7 +84,7 @@ export const login = async (req: Request, res: Response) => {
     const { email, password } = req.body;
 
     const user = users.find(u => u.email === email);
-    if (!user) {
+    if (!user || typeof password !== 'string') {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
